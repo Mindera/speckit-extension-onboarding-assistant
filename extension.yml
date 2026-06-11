@@ -1,0 +1,23 @@
+schema_version: "1.0"
+
+extension:
+  id: assist
+  name: "Onboarding Assistant"
+  version: "1.0.0"
+  description: "Answer developer questions about features, architecture, and rationale using the specs directory and project constitution"
+  author: "Koushik KP"
+  repository: "https://github.com/Mindera/speckit-extension-onboarding-assistant"
+
+requires:
+  speckit_version: ">=0.9.0"
+
+provides:
+  commands:
+    - name: speckit.assist.ask
+      file: commands/speckit.assist.ask.md
+      description: "Answer developer questions about features, architecture, and rationale using the specs directory and project constitution"
+
+tags:
+  - "learning"
+  - "assistant"
+  - "onboarding"
