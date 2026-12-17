@@ -10,6 +10,77 @@ A [Spec Kit](https://github.com/github/spec-kit) extension that assists in onboa
 - Query architectural decisions and rationale
 - Get onboarding guidance based on actual project patterns
 
+## `/speckit.assist.senior` — turn an implementation plan into a good spec input
+
+Developers new to Spec-Driven Development often describe a feature as an implementation plan: classes, endpoints, libraries, tables, steps. `/speckit.specify` needs a feature description instead (*what* users need and *why*), so a plan pasted straight into it produces weak or inconsistent specs.
+
+`/speckit.assist.senior` sits **before** `/speckit.specify` and acts like a senior engineer on the project:
+
+1. **Reviews** the plan against `.specify/memory/constitution.md` and the existing `specs/*/spec.md` (and related `plan.md`). It flags constitution conflicts, overlap with existing features, missing scenarios, edge cases, failure handling, permissions, non-functional needs, unclear scope and risky assumptions, and cites the source of each finding.
+2. **Decides from the project, asks only when it must**: it goes ahead with what you gave it. Doubts are settled from the constitution and from how existing specs and plans already work, or with a sensible default. It asks only when nothing in the project answers a doubt and a wrong guess would change the feature or put personal data at risk. That is at most 3 questions in one round, and usually none. Nothing is decided silently: every decision is listed with its source, and you confirm or change the list at the end.
+3. **Rewrites** the plan into:
+   - **a. Review summary**: strengths, gaps, suggestions (not included unless you accept them), and **Decisions made**: every decision with its source (`developer`, `constitution`, `spec`, or `default`).
+   - **b. Ready for /speckit.specify**: one self-contained, technology-agnostic block (problem, actors, prioritised user scenarios with acceptance criteria, functional requirements, key entities, edge cases, measurable success criteria, constraints, out of scope, related features), written in the project's own vocabulary.
+   - **c. Parked for /speckit.plan**: every technical decision from your plan, checked against the constitution (✅ / ⚠️ / ❌). Nothing you wrote is lost.
+   - **d. Next step**: the exact commands to run.
+4. **Confirmation gate**: you choose **Approve** (confirms the decisions and runs `/speckit.specify` with block b), **Revise** (tell it what to change, including any decision) or **Stop** (copy block b yourself). In Claude Code these are clickable options; other agents show a numbered list. No spec is written until you approve.
+
+The command itself is read-only; files are only written by `/speckit.specify` after you approve.
+
+**When to use it**: whenever you're about to run `/speckit.specify` and what you have is a technical plan, a ticket full of implementation notes, or a rough idea you're unsure how to phrase.
+
+```text
+developer's plan ──► /speckit.assist.senior ──► review + block b + block c ──► [Approve] ──► /speckit.specify ──► /speckit.clarify (optional) ──► /speckit.plan <block c>
+```
+
+### Example
+
+Input (in Claude Code, commands are invoked as `/speckit-assist-senior`):
+
+```text
+/speckit.assist.senior I want to add appointment reminders. Plan:
+- Create a ReminderService class in app/reminders/service.py
+- Use Celery with a Redis broker to schedule a task 24h before each appointment
+- Send SMS through Twilio with "Hi {name}, reminder of your {appointment_type} with Dr {clinician} tomorrow at {time} at {clinic}"
+- Add POST /api/reminders and GET /api/reminders/{patient_id} endpoints
+- New table reminders (id, appointment_id, sent_at, status, twilio_sid)
+- React: add an "SMS reminders" toggle on the settings page
+```
+
+Output (abridged):
+
+```text
+a. Review summary
+- Gaps found:
+  - The message text reveals the appointment type and the clinician. Constitution §I allows
+    only date, time and clinic name.
+  - Celery and Redis are new infrastructure. §IV requires the existing job runner
+    (specs/001-patient-accounts/plan.md).
+  - The "SMS reminders" toggle should be a channel in the existing Contact preferences
+    (001-patient-accounts FR-002), not a separate setting.
+  - The plan doesn't say what happens on cancel or reschedule (002-appointment-booking US2).
+
+b. Ready for /speckit.specify
+  Patients receive an automatic appointment reminder 24 hours before each Booked
+  Appointment, by email and/or text message according to their Contact preferences,
+  so they are less likely to miss it.
+  USER SCENARIOS: P1 email reminder, P2 text-message reminder, P3 reminder history …
+  RELATED FEATURES: 001-patient-accounts (extends Contact preferences),
+                    002-appointment-booking (reuses Appointment statuses) …
+
+c. Parked for /speckit.plan
+  ❌ Celery + Redis: conflicts with §IV. Use the existing job runner with run_at.
+  ❌ Twilio called directly: conflicts with §V. Put it behind the NotificationAdapter.
+  ⚠️ twilio_sid column: rename to a provider-neutral provider_message_id.
+
+d. Next step
+  1. Approve, or run /speckit.specify <block b>
+  2. /speckit.clarify (if needed)
+  3. /speckit.plan <block c>
+
+How would you like to proceed?  1. Approve   2. Revise   3. Stop
+```
+
 ## Requirements 
 
 - Spec Kit >= 0.9.0 (Mandatory)
