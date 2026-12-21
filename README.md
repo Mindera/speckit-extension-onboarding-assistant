@@ -23,14 +23,20 @@ Developers new to Spec-Driven Development often describe a feature as an impleme
    - **b. Ready for /speckit.specify**: one self-contained, technology-agnostic block (problem, actors, prioritised user scenarios with acceptance criteria, functional requirements, key entities, edge cases, measurable success criteria, constraints, out of scope, related features), written in the project's own vocabulary.
    - **c. Parked for /speckit.plan**: every technical decision from your plan, checked against the constitution (✅ / ⚠️ / ❌). Nothing you wrote is lost.
    - **d. Next step**: the exact commands to run.
-4. **Confirmation gate**: you choose **Approve** (confirms the decisions and runs `/speckit.specify` with block b), **Revise** (tell it what to change, including any decision) or **Stop** (copy block b yourself). In Claude Code these are clickable options; other agents show a numbered list. No spec is written until you approve.
+4. **One approval for spec and plan**: you choose **Approve** (confirms the decisions, block b and block c), **Revise** (tell it what to change, including any decision) or **Stop** (copy the blocks yourself). This is the only approval before the tasks exist.
+5. **Runs through to tasks**: on Approve, it runs `/speckit.specify` with block b, `/speckit.plan` with block c and `/speckit.tasks` one after another, without stopping in between.
+6. **Lean output**: the feature directory gets only `spec.md`, `plan.md` and `tasks.md`. No `research.md`, `data-model.md`, `quickstart.md`, `contracts/` or `checklists/`. All three files keep the standard Spec Kit template format, with no sections added or removed. Technical decisions go into the plan's existing Technical Context section, and key entities are already in the spec.
+7. **You choose who codes**: once `tasks.md` is ready, pick **Implement now** (runs `/speckit.implement`) or **I'll code it myself** (use `tasks.md` as your checklist, with `/speckit.assist.tutor` for mentoring).
 
-The command itself is read-only; files are only written by `/speckit.specify` after you approve.
+The command writes nothing before you approve. After that, files are written only by the Spec Kit commands it runs.
+
+**Works in any agent, in chat or in the terminal.** In agents with an interactive choice tool (such as Claude Code), the choices are clickable. Elsewhere, including IDE chat panels and terminal CLIs, they are a plain numbered list: reply with the number or the option name. If the agent can't invoke another command directly, it follows that command's installed definition (for example `.claude/skills/`, `.github/prompts/`, `.gemini/commands/`) inline. If it can't do that either, it prints the remaining commands ready to paste.
 
 **When to use it**: whenever you're about to run `/speckit.specify` and what you have is a technical plan, a ticket full of implementation notes, or a rough idea you're unsure how to phrase.
 
 ```text
-developer's plan ──► /speckit.assist.senior ──► review + block b + block c ──► [Approve] ──► /speckit.specify ──► /speckit.clarify (optional) ──► /speckit.plan <block c>
+developer's plan ──► /speckit.assist.senior ──► review + block b + block c ──► [Approve once]
+   ──► /speckit.specify ──► /speckit.plan <block c> ──► /speckit.tasks ──► [Implement now | I'll code it myself]
 ```
 
 ### Example
@@ -73,12 +79,16 @@ c. Parked for /speckit.plan
   ❌ Twilio called directly: conflicts with §V. Put it behind the NotificationAdapter.
   ⚠️ twilio_sid column: rename to a provider-neutral provider_message_id.
 
-d. Next step
-  1. Approve, or run /speckit.specify <block b>
-  2. /speckit.clarify (if needed)
-  3. /speckit.plan <block c>
+d. What happens on Approve
+  /speckit.specify → /speckit.plan → /speckit.tasks, back-to-back
+  (only spec.md, plan.md and tasks.md are written)
 
 How would you like to proceed?  1. Approve   2. Revise   3. Stop
+
+… after tasks.md is generated …
+
+Tasks ready: specs/004-appointment-reminders/tasks.md (18 tasks, 3 user stories)
+Who implements it?  1. Implement now   2. I'll code it myself
 ```
 
 ## Requirements 
